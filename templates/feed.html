@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Feed - Pulse{% endblock %}
+
+{% block content %}
+  {% if user %}
+    <div class="card">
+      <form method="POST" action="{{ url_for('create_post') }}">
+        <textarea name="content" placeholder="Kya chal raha hai? Ek post likhein..." required></textarea>
+        <button class="btn btn-sm" type="submit">Post karein</button>
+      </form>
+    </div>
+  {% else %}
+    <div class="card">
+      <p class="muted" style="margin: 0 0 10px;">Post likhne ke liye login ya register karein.</p>
+      <a class="btn btn-sm" href="{{ url_for('login') }}">Login karein</a>
+    </div>
+  {% endif %}
+
+  {% if posts %}
+    {% for post in posts %}
+      <article class="card">
+        <div class="post-header">
+          <span class="username">@{{ post["username"] }}</span>
+          <span>{{ post["created_at"] }}</span>
+        </div>
+        <div class="post-body">{{ post["content"] }}</div>
+      </article>
+    {% endfor %}
+  {% else %}
+    <div class="card">
+      <p class="muted" style="margin: 0;">Abhi koi post nahi hai. Pehli post aap karein!</p>
+    </div>
+  {% endif %}
+{% endblock %}
+
