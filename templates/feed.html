@@ -19,7 +19,7 @@
 <div id="feed-list">
   {% if posts %}
     {% for post in posts %}
-      <article class="card" data-post-id="{{ post.get('id', post['created_at']) }}">
+<article class="card" data-post-id="{{ post['id'] or post['created_at'] }}">
         <div class="post-header">
           <span class="username">@{{ post["username"] }}</span>
           <span>{{ post["created_at"] }}</span>
