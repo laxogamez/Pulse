@@ -22,10 +22,12 @@
   </style>
 <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
 <meta name="theme-color" content="#2563eb">
+<link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='logo.jpg') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='logo.jpg') }}">
 </head>
 <body>
   <header>
-    <a class="brand" href="{{ url_for('feed') }}">Pulse</a>
+    <a class="brand" href="{{ url_for('feed') }}" style="display:inline-flex;align-items:center;gap:8px;"><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Pulse" style="width:26px;height:26px;border-radius:50%;object-fit:cover;"><span>Pulse</span></a>
     <nav>
       <a href="{{ url_for('feed') }}">Feed</a>
       {% if user %}
