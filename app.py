@@ -46,6 +46,7 @@ def feed():
     return render_template("feed.html", user=session.get("user"), posts=posts)
 
 
+@app.route("/signup", methods=["GET", "POST"])
 @app.route("/register", methods=["GET", "POST"])
 def register():
     error = None
