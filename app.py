@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 import sqlite3
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify
@@ -6,6 +7,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-later")
+app.permanent_session_lifetime = timedelta(days=30)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "pulse.db")
@@ -92,6 +94,7 @@ def login():
         conn.close()
 
         if user and check_password_hash(user["password_hash"], password):
+            session.permanent = True
             session["user"] = user["username"]
             return redirect(url_for("feed"))
         error = "Username ya password galat hai."
