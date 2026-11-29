@@ -130,3 +130,8 @@ if __name__ == "__main__":
     app.run(host="0.0.0.0", port=port, debug=False)
 
 
+
+
+@app.route("/manifest.json")
+def manifest_file():
+    return app.send_static_file("manifest.json")
