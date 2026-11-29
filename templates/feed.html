@@ -3,23 +3,23 @@
 
 {% block content %}
 {% if user %}
-  <div class="card">
-    <form method="POST" action="{{ url_for('create_post') }}">
-      <textarea name="content" placeholder="Kya chal raha hai? Ek post likhein..." required></textarea>
-      <button class="btn btn-sm" type="submit">Post karein</button>
-    </form>
-  </div>
+<div class="card">
+  <form method="POST" action="{{ url_for('create_post') }}">
+    <textarea name="content" placeholder="Kya chal raha hai? Ek post likhein..." required></textarea>
+    <button class="btn btn-sm" type="submit">Post karein</button>
+  </form>
+</div>
 {% else %}
-  <div class="card">
-    <p class="muted" style="margin: 0 0 10px;">Post likhne ke liye login ya register karein.</p>
-    <a class="btn btn-sm" href="{{ url_for('login') }}">Login karein</a>
-  </div>
+<div class="card">
+  <p class="muted" style="margin: 0 0 10px;">Post likhne ke liye login ya register karein.</p>
+  <a class="btn btn-sm" href="{{ url_for('login') }}">Login karein</a>
+</div>
 {% endif %}
 
 <div id="feed-list">
   {% if posts %}
     {% for post in posts %}
-<article class="card" data-post-id="{{ post['id'] or post['created_at'] }}">
+      <article class="card" data-post-id="{{ post['id'] or post['created_at'] }}" data-username="{{ post['username'] }}">
         <div class="post-header">
           <span class="username">@{{ post["username"] }}</span>
           <span>{{ post["created_at"] }}</span>
@@ -36,6 +36,8 @@
 
 <script>
 const feedContainer = document.getElementById("feed-list");
+const CURRENT_USER = "{{ (user or '')|e }}";
+let pressTimer = null;
 
 function getExistingIds() {
   return new Set(
@@ -45,9 +47,64 @@ function getExistingIds() {
   );
 }
 
+function showDeleteMenu(card, postId) {
+  if (card.querySelector(".delete-bar")) return;
+
+  const bar = document.createElement("div");
+  bar.className = "delete-bar";
+  bar.style.marginTop = "8px";
+  bar.innerHTML = `
+    <button type="button" class="confirm-delete-btn" style="background:#dc2626;color:#fff;border:none;padding:6px 12px;border-radius:6px;">Delete post</button>
+    <button type="button" class="cancel-delete-btn" style="margin-left:8px;padding:6px 10px;border-radius:6px;">Cancel</button>
+  `;
+
+  bar.querySelector(".cancel-delete-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    bar.remove();
+  });
+
+  bar.querySelector(".confirm-delete-btn").addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const res = await fetch(`/api/posts/${postId}/delete`, {
+      method: "POST"
+    });
+    if (res.ok) {
+      card.remove();
+    }
+  });
+
+  card.appendChild(bar);
+}
+
+function attachLongPress(card) {
+  const postId = card.dataset.postId;
+  const postOwner = card.dataset.username;
+  if (!postId || !CURRENT_USER || postOwner !== CURRENT_USER) return;
+
+  const startPress = () => {
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      showDeleteMenu(card, postId);
+    }, 600);
+  };
+
+  const cancelPress = () => {
+    clearTimeout(pressTimer);
+  };
+
+  card.addEventListener("touchstart", startPress, { passive: true });
+  card.addEventListener("touchend", cancelPress);
+  card.addEventListener("touchmove", cancelPress, { passive: true });
+  card.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    showDeleteMenu(card, postId);
+  });
+}
+
 function createPostElement(post) {
   const card = document.createElement("article");
   card.dataset.postId = String(post.id ?? post.created_at ?? "");
+  card.dataset.username = post.username || post.author || "";
   card.className = "card";
 
   const header = document.createElement("div");
@@ -55,7 +112,7 @@ function createPostElement(post) {
 
   const author = document.createElement("span");
   author.className = "username";
-  author.textContent = "@" + (post.username || post.author || "User");
+  author.textContent = "@" + (post.username || post.author || "user");
 
   const time = document.createElement("span");
   time.textContent = post.created_at || "";
@@ -69,6 +126,7 @@ function createPostElement(post) {
 
   card.appendChild(header);
   card.appendChild(body);
+  attachLongPress(card);
   return card;
 }
 
@@ -92,6 +150,7 @@ async function checkNewFeed() {
   }
 }
 
+document.querySelectorAll("#feed-list [data-post-id]").forEach(attachLongPress);
 setInterval(checkNewFeed, 3000);
 </script>
 {% endblock %}
