@@ -2,23 +2,24 @@
 {% block title %}Feed - Pulse{% endblock %}
 
 {% block content %}
-  {% if user %}
-    <div class="card">
-      <form method="POST" action="{{ url_for('create_post') }}">
-        <textarea name="content" placeholder="Kya chal raha hai? Ek post likhein..." required></textarea>
-        <button class="btn btn-sm" type="submit">Post karein</button>
-      </form>
-    </div>
-  {% else %}
-    <div class="card">
-      <p class="muted" style="margin: 0 0 10px;">Post likhne ke liye login ya register karein.</p>
-      <a class="btn btn-sm" href="{{ url_for('login') }}">Login karein</a>
-    </div>
-  {% endif %}
+{% if user %}
+  <div class="card">
+    <form method="POST" action="{{ url_for('create_post') }}">
+      <textarea name="content" placeholder="Kya chal raha hai? Ek post likhein..." required></textarea>
+      <button class="btn btn-sm" type="submit">Post karein</button>
+    </form>
+  </div>
+{% else %}
+  <div class="card">
+    <p class="muted" style="margin: 0 0 10px;">Post likhne ke liye login ya register karein.</p>
+    <a class="btn btn-sm" href="{{ url_for('login') }}">Login karein</a>
+  </div>
+{% endif %}
 
+<div id="feed-list">
   {% if posts %}
     {% for post in posts %}
-      <article class="card">
+      <article class="card" data-post-id="{{ post.get('id', post['created_at']) }}">
         <div class="post-header">
           <span class="username">@{{ post["username"] }}</span>
           <span>{{ post["created_at"] }}</span>
@@ -31,5 +32,67 @@
       <p class="muted" style="margin: 0;">Abhi koi post nahi hai. Pehli post aap karein!</p>
     </div>
   {% endif %}
+</div>
+
+<script>
+const feedContainer = document.getElementById("feed-list");
+
+function getExistingIds() {
+  return new Set(
+    Array.from(feedContainer.querySelectorAll("[data-post-id]")).map(
+      (el) => String(el.dataset.postId)
+    )
+  );
+}
+
+function createPostElement(post) {
+  const card = document.createElement("article");
+  card.dataset.postId = String(post.id ?? post.created_at ?? "");
+  card.className = "card";
+
+  const header = document.createElement("div");
+  header.className = "post-header";
+
+  const author = document.createElement("span");
+  author.className = "username";
+  author.textContent = "@" + (post.username || post.author || "User");
+
+  const time = document.createElement("span");
+  time.textContent = post.created_at || "";
+
+  header.appendChild(author);
+  header.appendChild(time);
+
+  const body = document.createElement("div");
+  body.className = "post-body";
+  body.textContent = post.content || post.text || "";
+
+  card.appendChild(header);
+  card.appendChild(body);
+  return card;
+}
+
+async function checkNewFeed() {
+  if (!feedContainer || document.hidden) return;
+  try {
+    const res = await fetch("/api/posts", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const posts = Array.isArray(data.posts) ? data.posts : [];
+    const existing = getExistingIds();
+
+    const newPosts = posts.filter(
+      (p) => !existing.has(String(p.id ?? p.created_at ?? ""))
+    );
+    for (let i = newPosts.length - 1; i >= 0; i--) {
+      feedContainer.prepend(createPostElement(newPosts[i]));
+    }
+  } catch (err) {
+    console.error("Feed sync error:", err);
+  }
+}
+
+setInterval(checkNewFeed, 3000);
+</script>
 {% endblock %}
 
