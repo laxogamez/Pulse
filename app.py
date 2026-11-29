@@ -1,7 +1,7 @@
 import os
 import sqlite3
 from datetime import datetime
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
@@ -123,6 +123,24 @@ def create_post():
 
     return redirect(url_for("feed"))
 
+@app.route("/api/posts")
+def api_posts():
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT id, username, content, created_at FROM posts ORDER BY id DESC"
+    ).fetchall()
+    conn.close()
+
+    formatted = [
+        {
+            "id": r["id"],
+            "username": r["username"],
+            "content": r["content"],
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]
+    return jsonify({"posts": formatted})
 
 if __name__ == "__main__":
     init_db()
