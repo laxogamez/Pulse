@@ -141,6 +141,28 @@ def api_posts():
         for r in rows
     ]
     return jsonify({"posts": formatted})
+@app.route("/api/posts/<int:post_id>/delete", methods=["POST"])
+def delete_post(post_id):
+    if "user" not in session:
+        return jsonify({"ok": False, "error": "Login required"}), 401
+    conn = get_db()
+    row = conn.execute(
+        "SELECT id, username FROM posts WHERE id = ?",
+        (post_id,),
+    ).fetchone()
+
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Post not found"}), 404
+
+    if row["username"] != session["user"]:
+        conn.close()
+        return jsonify({"ok": False, "error": "Not allowed"}), 403
+
+    with conn:
+        conn.execute("DELETE FROM posts WHERE id = ?", (post_id,))
+    conn.close()
+    return jsonify({"ok": True, "id": post_id})
 
 if __name__ == "__main__":
     init_db()
